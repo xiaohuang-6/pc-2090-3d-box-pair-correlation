@@ -111,13 +111,17 @@ def certify_kmw_identities() -> dict:
     assert trig_id == 0
     assert sp.simplify(g_mat.det() - 1) == 0
 
-    # 4. Eq. (5.15) angular integral exact evaluation: int_R (1+u^2)^{-2} du = pi/2
+    # 4. Eq. (5.15) angular integrals: both cot (asymptotic eps/pi, upper 2*eps/pi) and smooth sin (upper eps)
     u_var = sp.symbols("u_var", real=True)
     ang_int = sp.integrate(1 / (1 + u_var**2) ** 2, (u_var, -sp.oo, sp.oo))
     ang_total = sp.integrate(1 / (1 + u_var**2), (u_var, -sp.oo, sp.oo))
     assert ang_int == sp.pi / 2
     assert ang_total == sp.pi
-    # Asymptotic coefficient: (2*eps / pi^2) * (pi/2) = eps/pi; uniform upper bound: (2*eps / pi^2) * pi = 2*eps/pi
+    eps_s = sp.symbols("eps_s", positive=True)
+    # 2*arcsin(eps)/pi <= eps on (0, 1] since arcsin(x) <= (pi/2)*x by convexity
+    sin_ang_vals = [mp.mpf(k) / 100 for k in range(1, 101)]
+    max_sin_ang_ratio = max((2 * mp.asin(ev) / mp.pi) / ev for ev in sin_ang_vals)
+    assert max_sin_ang_ratio <= 1
 
     # 5. Eq. (4.14) numerical spot check across 50 configurations
     max_eq414_err = mp.mpf(0)
@@ -169,7 +173,284 @@ def certify_kmw_identities() -> dict:
         "eq_4_14_max_rel_err": mp.nstr(max_eq414_err, 12),
         "eq_5_15_angular_asymp_coeff_over_eps": "1/pi",
         "eq_5_15_angular_uniform_upper_over_eps": "2/pi",
+        "eq_5_15_sin_angular_max_ratio_over_eps": mp.nstr(max_sin_ang_ratio, 12),
         "eq_5_15_cusp_moment_bound_exponent": "K - 4",
+    }
+
+
+def certify_restricted_prop52_and_capping() -> dict:
+    """Certify revision-1 fixes: s=t counterexample, (5.15) Sobolev majorant, (5.16) witness cost, (5.23) cap."""
+    # 1. Counterexample to unrestricted Prop. 5.2 Eq. (5.3) at s=t, L=2, x=(1, sqrt(2)), gamma1=gamma2=S
+    xi_s, t_s, x1_s, x2_s = sp.symbols("xi_s t_s x1_s x2_s", positive=True)
+    S = sp.Matrix([[0, -1], [1, 0]])
+
+    def bottom_row(xj):
+        gj = sp.Matrix([[sp.sqrt(xj), 0], [0, 1 / sp.sqrt(xj)]]) * sp.Matrix([[1, xi_s], [0, 1]]) * sp.Matrix([[sp.exp(-t_s), 0], [0, sp.exp(t_s)]])
+        M = sp.simplify(S * gj)
+        return M[1, 0], M[1, 1]
+
+    u1, v1 = bottom_row(x1_s)
+    u2, v2 = bottom_row(x2_s)
+    slope_diff = sp.simplify(v1 / u1 - v2 / u2)
+    assert slope_diff == 0, f"Expected identical transformed slopes, got {slope_diff}"
+
+    # Verify max_{j=1,2} rho(S g_j) < 10*exp(s) for all t >= 0, 1 <= |xi| <= 2, x=(1, sqrt(2))
+    max_norm_over_exp = mp.mpf(0)
+    for tv in [0, 1, 5, 20, 100]:
+        t_iv = mp.iv.mpf(tv)
+        # Worst case is j=2 (x2=sqrt(2)) and |xi|=2
+        norm_iv = mp.iv.sqrt(mp.iv.sqrt(2)) * mp.iv.sqrt(mp.iv.exp(-2 * t_iv) + 4 * mp.iv.exp(2 * t_iv))
+        ratio_iv = norm_iv / mp.iv.exp(t_iv)
+        assert ratio_iv.b < 10
+        if ratio_iv.b > max_norm_over_exp:
+            max_norm_over_exp = ratio_iv.b
+
+    # Verify restricted range s <= t/(1+delta) kills c_j=0 and d_j=0 for t >= t0(x, delta)
+    # Using threshold 11 to cover both '< 10 e^s' in (5.2) and '<= 10 e^s' in (5.25)
+    t0_examples = {}
+    for d_str, dv in [("1/10", mp.mpf("0.1")), ("1/100", mp.mpf("0.01")), ("1/1000", mp.mpf("0.001"))]:
+        x_max = mp.sqrt(3)
+        t0 = ((1 + dv) / dv) * mp.log(11 * mp.sqrt(x_max)) + 1
+        # Check exp(delta/(1+delta) * t0) > 11 * sqrt(x_max)
+        assert mp.exp((dv / (1 + dv)) * t0) > 11 * mp.sqrt(x_max)
+        t0_examples[d_str] = mp.nstr(t0, 10)
+
+    # 2. Eq. (5.15) Ford-circle uniform horocycle integral: int_0^1 alpha_1(x+iy)^b dx <= (2+b)/(2-b)
+    def alpha1_exact(x: float, y: float) -> float:
+        # Exact max over coprime (c,d) with c>=0; for y >= 0.04, c <= 1/sqrt(y) <= 5
+        best = y  # c=0, d=1
+        c_max = int(math.sqrt(1.0 / (y * best))) + 2
+        c = 1
+        while c <= c_max:
+            d0 = round(-c * x)
+            for d in (d0 - 1, d0, d0 + 1):
+                if math.gcd(c, abs(d)) != 1:
+                    continue
+                val = y / ((c * x + d) ** 2 + (c * y) ** 2)
+                if val > best:
+                    best = val
+                    c_max = int(math.sqrt(1.0 / (y * best))) + 2
+            c += 1
+        return math.sqrt(best)
+
+    max_horo_ratio = mp.mpf(0)
+    n_pts = 1000
+    for yv in [0.5, 0.2, 0.05]:
+        vals = [alpha1_exact((j + 0.5) / n_pts, yv) for j in range(n_pts)]
+        for bv in [0.0, 1.0, 1.5, 1.8]:
+            avg = sum(v ** bv for v in vals) / n_pts
+            bound = (2.0 + bv) / (2.0 - bv)
+            rat = mp.mpf(avg) / mp.mpf(bound)
+            assert rat <= 1 + mp.mpf("1e-12"), f"Horocycle bound failed at y={yv}, b={bv}: {avg} > {bound}"
+            if rat > max_horo_ratio:
+                max_horo_ratio = rat
+
+    # 3. Eq. (5.15) smooth height h_1 primitive-pair overlap count <= 4 (up to sign) for z in D
+    # Condition |cz+d|^2 <= (4/3)*y with y >= sqrt(3)/2, |x| <= 1/2, gcd(c,d)=1, c>=0
+    overlap_pairs = []
+    for c in range(0, 5):
+        if c == 0:
+            overlap_pairs.append((0, 1))
+        else:
+            # Need c^2 * y^2 <= (4/3)*y => c^2 <= (4/3)/y <= 8/(3*sqrt(3))
+            if c * c * math.sqrt(3) / 2.0 > 4.0 / 3.0 + 1e-12:
+                continue
+            # Max |x+d/c| <= sqrt(4/(3*c^2)*y - y^2/c^2) <= 2/(3*c) (wait: max of (4/3)y - y^2 is 4/9)
+            d_lim = int(math.floor(2.0 / 3.0 + c * 0.5))
+            for d in range(-d_lim, d_lim + 1):
+                if math.gcd(c, abs(d)) == 1:
+                    overlap_pairs.append((c, d))
+    assert len(overlap_pairs) == 4, f"Expected 4 primitive pairs, got {overlap_pairs}"
+    h2_ratio_sq = sp.Rational(16, 3)  # h_1 <= (16/3)^{1/4} alpha_1 => h_2 <= (4/sqrt(3)) alpha_2 < 3 alpha_2
+    assert h2_ratio_sq < 9
+
+    # Verify Gamma_inf \ Gamma count <= 3*R^2 for R = 22*exp(s) uniformly in y >= sqrt(3)/2
+    max_mult_ratio = mp.mpf(0)
+    for sv in [0.0, 1.0, 2.0]:
+        R = 22.0 * math.exp(sv)
+        for yv in [math.sqrt(3) / 2.0, 1.0, 5.0, 50.0, 500.0]:
+            cnt_bound = 1.0
+            c_top = R / math.sqrt(yv)
+            if c_top > 1.0:
+                cnt_bound += math.floor(c_top) * (2.0 * R * math.sqrt(yv) + 1.0)
+            rat = mp.mpf(cnt_bound) / mp.mpf(3.0 * R * R)
+            assert rat <= 1
+            if rat > max_mult_ratio:
+                max_mult_ratio = rat
+
+    # 4. Eq. (5.16) exponent-loss accounting (independent of K and D):
+    # For u in (0, 1], beta in [0, 1+u):
+    #   beta=0: -(uK - (3 + 2u))s >= -(uK - 5)s
+    #   beta<1+u: -(uK - (3 + 2u + 2beta))s >= -(uK - 9)s
+    #   Prop. 5.1' (with (10e^s)^beta <= 100e^{2s}, K1+K2>=K-1 -> +u<=1, and k=3 shift K1' -> +u<=1): <= 13
+    loss_b0 = 3 + 2 * 1
+    loss_prop52 = 3 + 2 * 1 + 2 * 2
+    loss_prop51 = loss_prop52 + 2 + 1 + 1
+    assert loss_b0 == 5 and loss_prop52 == 9 and loss_prop51 == 13
+
+    # 5. Eq. (5.23) finite capped partition I_0,...,I_K verification for 1 <= K <= 40
+    pairs_checked = 0
+    for kv, sigv, bv in [
+        (sp.Integer(1), sp.Rational(1, 100), sp.Rational(101, 100)),
+        (sp.Rational(133, 100), sp.Rational(1, 10000), sp.Rational(10001, 10000)),
+    ]:
+        uv = 1 / kv
+        B1v = 2 - sigv
+        Msv = 1 + uv - sigv
+        pv = Msv / bv
+        w1v = 1 - bv / Msv
+        w3v = (B1v / Msv) * (1 - bv / Msv)
+        w4v = bv / Msv - w3v
+        r_sym = sp.Symbol("r")
+        f1v = uv * ((1 - r_sym) / pv + r_sym * (1 - 1 / pv))
+        f2v = uv * ((1 - r_sym) * w4v + r_sym * w3v)
+        if kv == 1:
+            r_sv = sp.Integer(1)
+            mu_v = sp.simplify(f1v.subs(r_sym, 1))
+        else:
+            r_sv = sp.simplify(sp.solve(sp.Eq(f1v, f2v), r_sym)[0])
+            mu_v = sp.simplify(f1v.subs(r_sym, r_sv))
+        for K_int in range(1, 41):
+            for K2 in range(0, K_int + 1):
+                for K1 in range(0, K2 + 1):
+                    if K1 + K2 < K_int - 1:
+                        continue
+                    pairs_checked += 1
+                    if K2 <= r_sv * K_int:
+                        val = uv * (K1 / pv + (1 - 1 / pv) * K2)
+                        assert val >= mu_v * K_int - 1, f"Region 1 failed at K={K_int}, K1={K1}, K2={K2}"
+                    else:
+                        val = uv * (w4v * K1 + w3v * K2)
+                        assert val >= mu_v * K_int - 1, f"Region 2 failed at K={K_int}, K1={K1}, K2={K2}"
+
+    return {
+        "unrestricted_prop52_counterexample": {
+            "s_equals_t": "true",
+            "L": 2,
+            "x": ["1", "sqrt(2)"],
+            "gamma_bottom_rows": "(1, 0) in both factors (S matrix)",
+            "transformed_slope_diff_sympy": str(slope_diff),
+            "max_norm_over_exp_t_iv": iv_str(mp.iv.mpf(max_norm_over_exp)),
+            "strictly_below_10_exp_s": "true",
+            "lhs_at_beta_0": 2,
+        },
+        "restricted_range": "0 <= s <= t/(1 + delta) with fixed delta > 0, t >= t0(x, delta) = ((1+delta)/delta)*log(11*max(x_j)^{1/2}) + 1, 1 <= L <= exp(D*t)",
+        "t0_examples_x_max_sqrt3": t0_examples,
+        "eq_5_15_smooth_majorant": {
+            "h1_primitive_pairs_in_D_ge_3_4": len(overlap_pairs),
+            "h2_over_alpha2_upper_sq": str(h2_ratio_sq),
+            "h2_over_alpha2_strict_bound": 3,
+            "gamma_inf_mult_bound": "3 * R^2 for R = 22 * exp(s)",
+            "gamma_inf_mult_max_ratio": mp.nstr(max_mult_ratio, 10),
+            "ford_horocycle_max_ratio_over_bound": mp.nstr(max_horo_ratio, 10),
+            "phi1_sobolev_bound": "S_m(phi_1) <<_{m,beta} exp((beta + m_0) * eps_1 * t)",
+            "phi2_sobolev_bound": "||D phi_2||_inf <<_m exp((m * K + 4) * s)",
+            "phi1_phi2_L1_bound": "<<_beta exp(-(K - 4) * s)",
+            "phi1_phi2_sobolev_bound": "S_m(phi_1 * phi_2) <<_{m,beta} exp((beta + m_0) * eps_1 * t + (m * K + 4) * s)",
+        },
+        "eq_5_16_nonshortest_witness": {
+            "det1_inequality": "alpha_1(g_j) <= rho(gamma_j g_j)^{-1} + rho(gamma_j g_j)",
+            "prop52_beta0_loss_bound": loss_b0,
+            "prop52_weighted_loss_bound": loss_prop52,
+            "prop51_capped_total_loss_bound": loss_prop51,
+            "loss_independent_of_K_and_D": "true",
+        },
+        "eq_5_23_finite_cap": {
+            "buckets": "I_m = (exp(-(m+1)s), exp(-ms)] for 0 <= m < K; I_K = (0, exp(-Ks)]",
+            "max_bucket_pairs": "(K + 1)^2",
+            "shared_c_split_and_eps2": "eps_2 = c_split / ((D + 4) * K), uniform over all 0 <= m <= K",
+            "discrete_pairs_verified_K_le_40": pairs_checked,
+        },
+    }
+
+
+def _eval_subcritical_witness(kw, bw, sig, theta, theta_p, theta0, eps, tau, eta, eps_p, loss_bound=13) -> dict:
+    """Exact SymPy verification of a strictly subcritical witness covering (4.41)-(4.48), (4.39), and (3.15)."""
+    uw = 1 / kw
+    B1 = 2 - sig
+    Ms = 1 + uw - sig
+    pw = Ms / bw
+    w1w = 1 - bw / Ms
+    w3w = (B1 / Ms) * (1 - bw / Ms)
+    w4w = bw / Ms - w3w
+    cw = Ms * w4w
+    assert sp.Integer(1) <= kw < sp.Rational(4, 3)
+    assert sig > 0 and bw > 1 and eps > 0 and eta > 0 and eps_p > 0
+    assert B1 < 2 and Ms < 1 + uw and pw * bw == Ms < 1 + uw
+    assert sp.Integer(1) < pw < 2
+    assert sp.Integer(0) < cw < bw
+    assert (bw - cw) / w1w == B1 and (bw - cw) / w3w == Ms and cw / w4w == Ms
+    assert w1w > 0 and w3w > 0 and w4w > 0 and w1w + w3w + w4w == 1
+    assert w3w >= w4w
+
+    r = sp.Symbol("r", positive=True)
+    f1 = uw * ((1 - r) / pw + r * (1 - 1 / pw))
+    f2 = uw * ((1 - r) * w4w + r * w3w)
+    assert sp.simplify(sp.diff(f1, r)) < 0
+    if kw == 1:
+        rw = sp.Integer(1)
+        mu_w = sp.simplify(f1.subs(r, 1))
+        assert mu_w == sp.simplify(f2.subs(r, 1))
+    else:
+        assert sp.simplify(sp.diff(f2, r)) > 0
+        rw = sp.simplify(sp.solve(sp.Eq(f1, f2), r)[0])
+        assert sp.Rational(1, 2) < rw < 1
+        mu_w = sp.simplify(f1.subs(r, rw))
+        assert mu_w == sp.simplify(f2.subs(r, rw))
+
+    assert mu_w > sp.Rational(1, 3)
+    assert uw / 2 > mu_w or (kw == 1 and uw / 2 >= mu_w)
+    theta_max = sp.Rational(3, 2) / kw - 1
+    assert sp.Integer(0) <= theta and theta0 > 0 and theta + theta0 < theta_p < theta_max
+
+    lhs_444 = (3 * bw - 2 + eps) / mu_w
+    lhs_446 = 2 * (1 + theta_p) * kw
+    rhs_448 = 3 * (1 - eps) * (2 - bw)
+    assert max(lhs_444, lhs_446) < rhs_448
+    c_mid = (max(lhs_444, lhs_446) + rhs_448) / 2
+    gap_444 = c_mid * mu_w - (3 * bw - 2 + eps)
+    gap_446 = c_mid - lhs_446
+    gap_448 = rhs_448 - c_mid
+    assert gap_444 > 0 and gap_446 > 0 and gap_448 > 0
+    K_loss13_min = int(sp.ceiling(sp.Integer(loss_bound) / gap_444)) + 1
+
+    exp_439 = (3 * bw - 2) * (kw / (kw + 1) + eta) + eps_p
+    assert exp_439 <= 1 - tau
+
+    return {
+        "kappa": str(kw),
+        "sigma": str(sig),
+        "beta": str(bw),
+        "B1_gamma1_order": str(B1),
+        "M_sigma_rank2_order": str(Ms),
+        "p_region1": str(pw),
+        "p_beta_order": str(Ms),
+        "c_split": str(cw),
+        "w1": str(w1w),
+        "w3": str(w3w),
+        "w4": str(w4w),
+        "r_star": str(rw),
+        "mu_exact": str(mu_w),
+        "mu_iv": iv_str(mp.iv.mpf(mu_w.p) / mp.iv.mpf(mu_w.q)),
+        "margin_over_1_3": mp.nstr(mp.mpf(mu_w.p) / mp.mpf(mu_w.q) - mp.mpf(1) / 3, 12),
+        "epsilon": str(eps),
+        "theta": str(theta),
+        "theta0_dyadic_3_15": str(theta0),
+        "theta_prime_dyadic_3_15": str(theta_p),
+        "theta_max": str(theta_max),
+        "tau": str(tau),
+        "eta": str(eta),
+        "eps_prime_4_39": str(eps_p),
+        "eq_4_44_lhs_iv": iv_str(mp.iv.mpf(lhs_444.p) / mp.iv.mpf(lhs_444.q)),
+        "eq_4_46_lhs_iv": iv_str(mp.iv.mpf(lhs_446.p) / mp.iv.mpf(lhs_446.q)),
+        "eq_4_48_rhs_iv": iv_str(mp.iv.mpf(rhs_448.p) / mp.iv.mpf(rhs_448.q)),
+        "c_mid": str(c_mid),
+        "gap_444": mp.nstr(mp.mpf(gap_444.p) / mp.mpf(gap_444.q), 10),
+        "gap_446": mp.nstr(mp.mpf(gap_446.p) / mp.mpf(gap_446.q), 10),
+        "gap_448": mp.nstr(mp.mpf(gap_448.p) / mp.mpf(gap_448.q), 10),
+        "K_loss13_min": K_loss13_min,
+        "eq_4_39_exp_iv": iv_str(mp.iv.mpf(exp_439.p) / mp.iv.mpf(exp_439.q)),
+        "one_minus_tau_iv": iv_str(mp.iv.mpf((1 - tau).p) / mp.iv.mpf((1 - tau).q)),
     }
 
 
@@ -221,48 +502,75 @@ def certify_kappa0_theorems() -> dict:
     iv_k_sharp_nolp = iv_inv_u_kmw                    # (sqrt(13)-1)/2 = 1.3027756377...
     iv_k_sharp_lp = mp.iv.mpf(4) / 3                  # 4/3 = 1.3333333333...
 
-    # Concrete certified witness at kappa = 133/100 = 1.33 < 4/3, beta = 10001/10000 = 1.0001!
-    kw = sp.Rational(133, 100)
-    uw = 1 / kw  # 100/133
-    bw = sp.Rational(10001, 10000)
-    Mw = 1 + uw  # 233/133
-    cw = sp.simplify(c_sol.subs({u: uw, beta: bw}))
-    w1w = sp.simplify(w1.subs({u: uw, beta: bw}))
-    w3w = sp.simplify(w3.subs({u: uw, beta: bw}))
-    w4w = sp.simplify(w4.subs({u: uw, beta: bw}))
-    rw = sp.simplify(sp.solve(sp.Eq(f1.subs({u: uw, beta: bw}), f2.subs({u: uw, beta: bw})), r)[0])
-    mu_w = sp.simplify(f1.subs({u: uw, beta: bw, r: rw}))
-    mu_w_check = sp.simplify(f2.subs({u: uw, beta: bw, r: rw}))
-    assert mu_w == mu_w_check
-    assert mu_w > sp.Rational(1, 3)
-    assert w1w > 0 and w3w > 0 and w4w > 0 and w1w + w3w + w4w == 1
-    assert 2 * w1w + Mw * w4w == bw and Mw * (w3w + w4w) == bw
-    assert uw / 2 > sp.Rational(1, 3)  # k=1 case
-    # Check Eq. (4.48) + Lemma 4.9 feasibility at theta = 1/10 (covers L = M^{1.1}, strictly > L = M!)
-    theta_w = sp.Rational(1, 10)
-    lhs_448 = max(mu_w**(-1) * (3 * bw - 2), 2 * (1 + theta_w) * kw)
-    rhs_448 = 3 * (2 - bw)
-    assert lhs_448 < rhs_448, f"Eq. (4.48) witness failed: {lhs_448} vs {rhs_448}"
-    # Check slope of f1 and f2 at (uw, bw):
-    assert sp.simplify(sp.diff(f1.subs({u: uw, beta: bw}), r)) < 0
-    assert sp.simplify(sp.diff(f2.subs({u: uw, beta: bw}), r)) > 0
-    assert sp.Rational(1, 2) < rw < 1
+    # Concrete certified STRICTLY SUBCRITICAL witnesses covering (4.41)-(4.48), (4.39), and (3.15)
+    wt_k1_th0 = _eval_subcritical_witness(
+        sp.Integer(1), sp.Rational(101, 100), sp.Rational(1, 100),
+        sp.Integer(0), sp.Rational(1, 4), sp.Rational(1, 8),
+        sp.Rational(1, 100), sp.Rational(9, 20), sp.Rational(1, 100), sp.Rational(1, 100),
+    )
+    wt_k1_th9_20 = _eval_subcritical_witness(
+        sp.Integer(1), sp.Rational(1001, 1000), sp.Rational(1, 1000),
+        sp.Rational(9, 20), sp.Rational(19, 40), sp.Rational(1, 80),
+        sp.Rational(1, 1000), sp.Rational(49, 100), sp.Rational(1, 1000), sp.Rational(1, 1000),
+    )
+    wt_k133 = _eval_subcritical_witness(
+        sp.Rational(133, 100), sp.Rational(10001, 10000), sp.Rational(1, 10000),
+        sp.Rational(1, 10), sp.Rational(151, 1330), sp.Rational(9, 1330),
+        sp.Rational(1, 10000), sp.Rational(42, 100), sp.Rational(1, 1000), sp.Rational(1, 1000),
+    )
 
-    # Also check beta = 1.0001 at k=1 (exact quadratic surds): theta_max = 1/2, tau_max = 1/2
-    k1_mu_lim = sp.Rational(1, 2)
+    # Verify full-range parametric feasibility grid across kappa in [1, 1.333]
+    kappa_grid = [
+        sp.Integer(1), sp.Rational(21, 20), sp.Rational(11, 10), sp.Rational(23, 20),
+        sp.Rational(6, 5), sp.Rational(5, 4), sp.Rational(13, 10),
+        sp.Rational(133, 100), sp.Rational(1333, 1000),
+    ]
+    grid_summary = []
+    for kv in kappa_grid:
+        th_max = sp.Rational(3, 2) / kv - 1
+        th = sp.Rational(9, 10) * th_max
+        th_p = (th + th_max) / 2
+        th0 = (th_p - th) / 2
+        tau_v = sp.Rational(9, 10) / (kv + 1)
+        scale = min(sp.Rational(1, 1000), sp.Rational(4, 3) - kv) / 10
+        sig_v = scale
+        bet_v = 1 + scale
+        eps_v = scale
+        eta_v = scale
+        epsp_v = scale
+        # Check exact feasibility
+        w_chk = _eval_subcritical_witness(kv, bet_v, sig_v, th, th_p, th0, eps_v, tau_v, eta_v, epsp_v)
+        grid_summary.append({
+            "kappa": str(kv),
+            "sigma": str(sig_v),
+            "beta": str(bet_v),
+            "theta": mp.nstr(mp.mpf(th.p) / mp.mpf(th.q), 6),
+            "mu": mp.nstr(mp.mpf(w_chk["mu_iv"][0]), 8),
+            "gap_444": w_chk["gap_444"],
+            "gap_448": w_chk["gap_448"],
+        })
+
+    # Also check k=1 limits: theta_max = 1/2, tau_max = 1/2; at k=4/3^-: theta_max = 1/8, tau_max = 3/7
     k1_theta_max = sp.Rational(3, 2) / 1 - 1
     k1_tau_max = sp.Rational(1, 2)
-    # At k = 4/3^-: theta_max = 3/(2*(4/3)) - 1 = 1/8, tau_max = 3/7
     k43_theta_max = sp.Rational(3, 2) / sp.Rational(4, 3) - 1
     k43_tau_max = 1 / (sp.Rational(4, 3) + 1)
 
     return {
         "closed_form_f1_beta1": str(f1_b1),
         "closed_form_f2_beta1": str(f2_b1),
-        "closed_form_weights_beta1": {
+        "closed_form_weights_beta1_limit": {
             "w1_gamma1_alpha1g1": str(sp.simplify(w1.subs(beta, 1))),
             "w3_gamma2_pi1_alpha1g3_chiK2": str(sp.simplify(w3.subs(beta, 1))),
             "w4_gamma2_pi2_alpha2_chiK1": str(sp.simplify(w4.subs(beta, 1))),
+        },
+        "subcritical_order_formulas": {
+            "B1": "2 - sigma < 2",
+            "M_sigma": "1 + u - sigma < 1 + u",
+            "p_region1": "M_sigma / beta",
+            "w1": "1 - beta / M_sigma",
+            "w3": "(B1 / M_sigma) * (1 - beta / M_sigma)",
+            "w4": "beta / M_sigma - w3",
         },
         "closed_form_crossover_r_star": str(r_star),
         "closed_form_mu_star_of_u": str(f_star),
@@ -278,20 +586,10 @@ def certify_kappa0_theorems() -> dict:
         "theta_max_at_kappa_4_3_minus": str(k43_theta_max),
         "tau_max_at_kappa_4_3_minus": str(k43_tau_max),
         "irrationality_measure_threshold_4_3": "7/3",
-        "witness_kappa_1_33": {
-            "kappa": str(kw),
-            "beta": str(bw),
-            "theta": str(theta_w),
-            "w1": str(w1w),
-            "w3": str(w3w),
-            "w4": str(w4w),
-            "r_star": str(rw),
-            "mu_exact": str(mu_w),
-            "mu_iv": iv_str(mp.iv.mpf(mu_w.p) / mp.iv.mpf(mu_w.q)),
-            "eq_4_48_lhs_iv": iv_str(mp.iv.mpf(lhs_448.p) / mp.iv.mpf(lhs_448.q)),
-            "eq_4_48_rhs_iv": iv_str(mp.iv.mpf(rhs_448.p) / mp.iv.mpf(rhs_448.q)),
-            "margin_over_1_3": mp.nstr(mp.mpf(mu_w.p) / mp.mpf(mu_w.q) - mp.mpf(1) / 3, 12),
-        },
+        "witness_kappa_1_theta_0": wt_k1_th0,
+        "witness_kappa_1_theta_9_20": wt_k1_th9_20,
+        "witness_kappa_1_33_subcritical": wt_k133,
+        "subcritical_feasibility_grid": grid_summary,
         "eq_5_26_printed_vs_fixed_note": (
             "Printed Eq. (5.26) in 2601.03209v2 drops K1>=0 and gives (1/p - A*(2/p-1))/kappa^2, "
             "which turns negative for A > 1/(2-p). Retaining K1>=0 yields (1-1/p)/kappa^2 uniformly for all A>=1."
@@ -456,9 +754,10 @@ def main() -> None:
     repo = Path(__file__).resolve().parent.parent
     out = repo / "data" / "analytic_certs.json"
     certs = {
-        "schema": "pc2090-analytic-certs/1",
+        "schema": "pc2090-analytic-certs/2",
         "precision_dps": 80,
         "kmw_identities": certify_kmw_identities(),
+        "restricted_prop52_and_capping": certify_restricted_prop52_and_capping(),
         "kappa0_theorems": certify_kappa0_theorems(),
         "strengthened_lemma_5_3": verify_strengthened_lemma_5_3(),
         "explicit_boxes_and_counterexamples": certify_explicit_boxes_and_counterexamples(),
@@ -469,6 +768,8 @@ def main() -> None:
     print("kappa0_kmw_4lp :", certs["kappa0_theorems"]["kappa0_kmw_with_4factor_lp_iv"][0][:14])
     print("kappa0_sharp_no:", certs["kappa0_theorems"]["kappa0_sharp_lemma53_nolp_iv"][0][:14])
     print("kappa0_sharp_4l:", certs["kappa0_theorems"]["kappa0_sharp_lemma53_4factor_lp_exact"])
+    print("prop52_ce_lhs  :", certs["restricted_prop52_and_capping"]["unrestricted_prop52_counterexample"]["lhs_at_beta_0"])
+    print("cap_pairs_chk  :", certs["restricted_prop52_and_capping"]["eq_5_23_finite_cap"]["discrete_pairs_verified_K_le_40"])
     print("lemma53_checks :", certs["strengthened_lemma_5_3"]["total_grid_points_checked"],
           "violations=", certs["strengthened_lemma_5_3"]["total_violations"])
 

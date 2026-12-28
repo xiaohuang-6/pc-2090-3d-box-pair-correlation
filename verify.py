@@ -8,7 +8,7 @@ Checks:
   3. Independent verification of all 7 ISO C++17 simulation tables & summary JSON
   4. primary_sources_audit.json schema + zero hardcoded verified/confirmed booleans
   5. trace/events.jsonl schema (pc-trace/1) + redaction/leak check
-  6. --run-tamper: 24 real math, code, audit, trace, and manifest tamper tests
+  6. --run-tamper: 28 real math, code, audit, trace, and manifest tamper tests
 """
 from __future__ import annotations
 
@@ -143,9 +143,77 @@ def check_trace(repo: Path) -> int:
     return len(lines)
 
 
+def _verify_subcritical_witness(wt: dict, name: str, loss_bound: int = 13) -> None:
+    kw = sp.Rational(wt["kappa"])
+    sig = sp.Rational(wt["sigma"])
+    bw = sp.Rational(wt["beta"])
+    B1 = sp.Rational(wt["B1_gamma1_order"])
+    Ms = sp.Rational(wt["M_sigma_rank2_order"])
+    pw = sp.Rational(wt["p_region1"])
+    w1, w3, w4 = sp.Rational(wt["w1"]), sp.Rational(wt["w3"]), sp.Rational(wt["w4"])
+    cw = sp.Rational(wt["c_split"])
+    rw = sp.Rational(wt["r_star"])
+    mu_w = sp.Rational(wt["mu_exact"])
+    eps = sp.Rational(wt["epsilon"])
+    th = sp.Rational(wt["theta"])
+    th0 = sp.Rational(wt["theta0_dyadic_3_15"])
+    th_p = sp.Rational(wt["theta_prime_dyadic_3_15"])
+    tau = sp.Rational(wt["tau"])
+    eta = sp.Rational(wt["eta"])
+    eps_p = sp.Rational(wt["eps_prime_4_39"])
+    uw = 1 / kw
+
+    if not (sp.Integer(1) <= kw < sp.Rational(4, 3) and sig > 0 and bw > 1 and eps > 0):
+        raise ValueError(f"{name}: invalid kappa/sigma/beta/eps")
+    # STRICT subcritical moment orders (cannot hit 2 or 1 + 1/kappa!)
+    if not (B1 == 2 - sig and B1 < 2):
+        raise ValueError(f"{name}: B1_gamma1_order not strictly below 2: {B1}")
+    if not (Ms == 1 + uw - sig and Ms < 1 + uw):
+        raise ValueError(f"{name}: M_sigma_rank2_order not strictly below 1+1/kappa: {Ms}")
+    if not (sp.Rational(wt["p_beta_order"]) == pw * bw and pw * bw < 1 + uw and 1 < pw < 2):
+        raise ValueError(f"{name}: Region 1 p*beta order not strictly subcritical")
+    if not (w1 > 0 and w3 > 0 and w4 > 0 and w1 + w3 + w4 == 1 and w3 >= w4):
+        raise ValueError(f"{name}: Holder weights invalid")
+    if not (0 < cw < bw and (bw - cw) / w1 == B1 and (bw - cw) / w3 == Ms and cw / w4 == Ms):
+        raise ValueError(f"{name}: Region 2 Holder order constraints failed")
+    if not (sp.Rational(1, 2) <= rw <= 1 and mu_w > sp.Rational(1, 3)):
+        raise ValueError(f"{name}: r_star or mu <= 1/3 failed")
+    # Check exact mu_w matches both f1(r*) and f2(r*)
+    f1_val = uw * ((1 - rw) / pw + rw * (1 - 1 / pw))
+    f2_val = uw * ((1 - rw) * w4 + rw * w3)
+    if mu_w != f1_val or mu_w != f2_val:
+        raise ValueError(f"{name}: mu_exact mismatch with f1/f2 at r*")
+    # Check extra dyadic windows in Eq. (3.15): 0 <= theta, theta0 > 0, theta + theta0 < theta_prime < 3/(2*kappa)-1
+    th_max = sp.Rational(3, 2) / kw - 1
+    if not (0 <= th and th0 > 0 and th + th0 < th_p < th_max):
+        raise ValueError(f"{name}: dyadic window (3.15) exceeds theta_max={th_max}")
+    # Check (4.44), (4.46), (4.48) margins
+    lhs_444 = (3 * bw - 2 + eps) / mu_w
+    lhs_446 = 2 * (1 + th_p) * kw
+    rhs_448 = 3 * (1 - eps) * (2 - bw)
+    if max(lhs_444, lhs_446) >= rhs_448:
+        raise ValueError(f"{name}: fails (4.44)/(4.46)/(4.48) margin")
+    c_mid = sp.Rational(wt["c_mid"])
+    gap_444 = c_mid * mu_w - (3 * bw - 2 + eps)
+    if not (gap_444 > 0 and c_mid > lhs_446 and c_mid < rhs_448):
+        raise ValueError(f"{name}: c_mid not strictly feasible")
+    expected_K_min = int(sp.ceiling(sp.Integer(loss_bound) / gap_444)) + 1
+    if wt["K_loss13_min"] != expected_K_min:
+        raise ValueError(f"{name}: K_loss13_min mismatch: {wt['K_loss13_min']} != {expected_K_min}")
+    # Check (4.39)
+    exp_439 = (3 * bw - 2) * (kw / (kw + 1) + eta) + eps_p
+    if exp_439 > 1 - tau:
+        raise ValueError(f"{name}: fails Eq. (4.39) tau margin")
+    # Interval containment
+    mu_lo, mu_hi = mp.mpf(wt["mu_iv"][0]), mp.mpf(wt["mu_iv"][1])
+    mu_iv_exact = mp.iv.mpf(mu_w.p) / mp.iv.mpf(mu_w.q)
+    if not (mu_lo <= mu_iv_exact.a and mu_iv_exact.b <= mu_hi):
+        raise ValueError(f"{name}: mu_iv fails containment")
+
+
 def verify_analytic_certs(data: Path) -> None:
     ac = json.loads((data / "analytic_certs.json").read_text(encoding="utf-8"))
-    if ac.get("schema") != "pc2090-analytic-certs/1":
+    if ac.get("schema") != "pc2090-analytic-certs/2":
         raise ValueError("Bad analytic_certs schema")
     check_no_forbidden_audit_booleans(ac)
     if ac.get("precision_dps", 0) < 80:
@@ -161,6 +229,29 @@ def verify_analytic_certs(data: Path) -> None:
         raise ValueError("Eq. (3.6) Iwasawa check failed")
     if mp.mpf(ki["eq_4_14_max_rel_err"]) >= mp.mpf("1e-13"):
         raise ValueError("Eq. (4.14) Delta_3 scaling error too large")
+    if mp.mpf(ki["eq_5_15_sin_angular_max_ratio_over_eps"]) > mp.mpf("1.0"):
+        raise ValueError("Eq. (5.15) smooth sin angular bound violated")
+
+    # Independent verification of restricted Prop. 5.2, counterexample, (5.15), (5.16), (5.23)
+    rp = ac["restricted_prop52_and_capping"]
+    ce = rp["unrestricted_prop52_counterexample"]
+    if ce["transformed_slope_diff_sympy"] != "0":
+        raise ValueError("Prop. 5.2 counterexample slope diff nonzero")
+    if mp.mpf(ce["max_norm_over_exp_t_iv"][1]) >= mp.mpf(10) or ce["lhs_at_beta_0"] != 2:
+        raise ValueError("Prop. 5.2 counterexample norm/LHS invalid")
+    sm = rp["eq_5_15_smooth_majorant"]
+    if sm["h1_primitive_pairs_in_D_ge_3_4"] != 4 or sp.Rational(sm["h2_over_alpha2_upper_sq"]) >= 9:
+        raise ValueError("Eq. (5.15) smooth height overlap bound invalid")
+    if float(sm["gamma_inf_mult_max_ratio"]) > 1.0 or float(sm["ford_horocycle_max_ratio_over_bound"]) > 1.0 + 1e-12:
+        raise ValueError("Eq. (5.15) multiplicity or Ford horocycle bound invalid")
+    nw = rp["eq_5_16_nonshortest_witness"]
+    if nw["prop52_beta0_loss_bound"] != 5 or nw["prop52_weighted_loss_bound"] != 9 or nw["prop51_capped_total_loss_bound"] != 13:
+        raise ValueError("Eq. (5.16) exponent loss bounds mismatch")
+    if nw["loss_independent_of_K_and_D"] != "true":
+        raise ValueError("Eq. (5.16) loss independence flag invalid")
+    fc = rp["eq_5_23_finite_cap"]
+    if fc["discrete_pairs_verified_K_le_40"] < 10000:
+        raise ValueError("Eq. (5.23) discrete cap check count too small")
 
     # Independent re-derivation of all 4 kappa_0 thresholds in 80-dps mpmath.iv
     kt = ac["kappa0_theorems"]
@@ -183,29 +274,11 @@ def verify_analytic_certs(data: Path) -> None:
     if kt["closed_form_mu_star_of_kappa"] != "1/(3*kappa - 1)":
         raise ValueError("Bad closed-form mu*(kappa)")
 
-    # Verify concrete witness at kappa = 133/100 independently with SymPy Rationals
-    wt = kt["witness_kappa_1_33"]
-    kw = sp.Rational(wt["kappa"])
-    bw = sp.Rational(wt["beta"])
-    tw = sp.Rational(wt["theta"])
-    w1, w3, w4 = sp.Rational(wt["w1"]), sp.Rational(wt["w3"]), sp.Rational(wt["w4"])
-    mu_w = sp.Rational(wt["mu_exact"])
-    uw = 1 / kw
-    Mw = 1 + uw
-    if not (kw < sp.Rational(4, 3) and bw > 1 and w1 > 0 and w3 > 0 and w4 > 0):
-        raise ValueError("Witness positivity / kappa<4/3 failed")
-    if w1 + w3 + w4 != 1:
-        raise ValueError("Witness weights do not sum to 1")
-    if 2 * w1 + Mw * w4 != bw or Mw * (w3 + w4) != bw:
-        raise ValueError("Witness Holder constraints failed")
-    if mu_w <= sp.Rational(1, 3):
-        raise ValueError("Witness mu <= 1/3")
-    if max(mu_w ** (-1) * (3 * bw - 2), 2 * (1 + tw) * kw) >= 3 * (2 - bw):
-        raise ValueError("Witness fails Eq. (4.48) contraction inequality")
-    mu_lo, mu_hi = mp.mpf(wt["mu_iv"][0]), mp.mpf(wt["mu_iv"][1])
-    mu_iv_exact = mp.iv.mpf(mu_w.p) / mp.iv.mpf(mu_w.q)
-    if not (mu_lo <= mu_iv_exact.a and mu_iv_exact.b <= mu_hi):
-        raise ValueError("Witness mu_iv fails containment")
+    # Verify all three strictly subcritical witnesses independently with SymPy Rationals
+    for wkey in ("witness_kappa_1_theta_0", "witness_kappa_1_theta_9_20", "witness_kappa_1_33_subcritical"):
+        _verify_subcritical_witness(kt[wkey], wkey, loss_bound=nw["prop51_capped_total_loss_bound"])
+    if len(kt["subcritical_feasibility_grid"]) < 9:
+        raise ValueError("Subcritical feasibility grid incomplete")
 
     # Strengthened Lemma 5.3 check
     l53 = ac["strengthened_lemma_5_3"]
@@ -390,7 +463,7 @@ def verify_repo(repo: Path, skip_manifest: bool = False, skip_leaks: bool = Fals
 
 
 def run_tamper_suite(repo: Path) -> None:
-    """24 real math, code, audit, trace, and manifest tamper tests."""
+    """28 real math, code, audit, trace, and manifest tamper tests."""
     def mutate_json(rel: str, fn):
         def _m(d: Path):
             p = d / rel
@@ -427,8 +500,8 @@ def run_tamper_suite(repo: Path) -> None:
         ("T06_kappa0_4_3_corrupt", True, mutate_json("data/analytic_certs.json", lambda o: o["kappa0_theorems"].__setitem__("kappa0_sharp_lemma53_4factor_lp_exact", "1.4"))),
         ("T07_kappa0_iv_excluded", True, mutate_json("data/analytic_certs.json", lambda o: o["kappa0_theorems"].__setitem__("kappa0_kmw_orig_iv", ["1.15", "1.16"]))),
         ("T08_kappa0_iv_too_wide", True, mutate_json("data/analytic_certs.json", lambda o: o["kappa0_theorems"].__setitem__("kappa0_sharp_lemma53_4factor_lp_iv", ["1.0", "2.0"]))),
-        ("T09_witness_weights_not_sum1", True, mutate_json("data/analytic_certs.json", lambda o: o["kappa0_theorems"]["witness_kappa_1_33"].__setitem__("w1", "1/2"))),
-        ("T10_witness_mu_below_third", True, mutate_json("data/analytic_certs.json", lambda o: o["kappa0_theorems"]["witness_kappa_1_33"].__setitem__("mu_exact", "1/4"))),
+        ("T09_witness_weights_not_sum1", True, mutate_json("data/analytic_certs.json", lambda o: o["kappa0_theorems"]["witness_kappa_1_33_subcritical"].__setitem__("w1", "1/2"))),
+        ("T10_witness_mu_below_third", True, mutate_json("data/analytic_certs.json", lambda o: o["kappa0_theorems"]["witness_kappa_1_33_subcritical"].__setitem__("mu_exact", "1/4"))),
         ("T11_eq18_19_diag_nonzero", True, mutate_json("data/analytic_certs.json", lambda o: o["kmw_identities"].__setitem__("eq_1_8_to_1_9_diag_sympy_diff", "1"))),
         ("T12_lemma53_violation", True, mutate_json("data/analytic_certs.json", lambda o: o["strengthened_lemma_5_3"].__setitem__("total_violations", 1))),
         ("T13_quad_surd_bad_C", True, mutate_json("data/analytic_certs.json", lambda o: o["explicit_boxes_and_counterexamples"]["quad_surd_ratio_certs"][0].__setitem__("C_elementary_iv", ["10.0", "10.1"]))),
@@ -443,6 +516,10 @@ def run_tamper_suite(repo: Path) -> None:
         ("T22_trace_bad_seq", True, mutate_text("trace/events.jsonl", lambda s: s.replace('"seq": 1', '"seq": 99', 1))),
         ("T23_leak_path_injected", True, mutate_text("README.md", lambda s: s + "\n" + "/pscratch" + "/sd/fake/path\n")),
         ("T24_forbidden_pdf_injected", True, lambda d: (d / "paper.pdf").write_bytes(b"%PDF-1.4")),
+        ("T25_prop52_counterexample_bad", True, mutate_json("data/analytic_certs.json", lambda o: o["restricted_prop52_and_capping"]["unrestricted_prop52_counterexample"].__setitem__("lhs_at_beta_0", 0))),
+        ("T26_subcritical_B1_at_boundary_2", True, mutate_json("data/analytic_certs.json", lambda o: o["kappa0_theorems"]["witness_kappa_1_theta_0"].__setitem__("B1_gamma1_order", "2"))),
+        ("T27_subcritical_Ms_at_boundary", True, mutate_json("data/analytic_certs.json", lambda o: o["kappa0_theorems"]["witness_kappa_1_33_subcritical"].__setitem__("M_sigma_rank2_order", "233/133"))),
+        ("T28_dyadic_window_exceeds_max", True, mutate_json("data/analytic_certs.json", lambda o: o["kappa0_theorems"]["witness_kappa_1_33_subcritical"].__setitem__("theta_prime_dyadic_3_15", "1/5"))),
     ]
 
     passed = 0

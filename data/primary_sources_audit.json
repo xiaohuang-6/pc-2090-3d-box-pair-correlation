@@ -31,9 +31,17 @@
       "id": "KMW26-Eq-5.5-5.17-5.26-5.28",
       "source": "arXiv:2601.03209v2 (Kim, Marklof, Welsh, 2026)",
       "url": "https://arxiv.org/abs/2601.03209",
-      "pdf_location": "pp. 27-31, Lemma 5.3 Eq. (5.5), Prop. 5.2 Eqs. (5.15)-(5.17), Sec. 5.2 Eqs. (5.22)-(5.28)",
+      "pdf_location": "pp. 27-31, Lemma 5.3 Eq. (5.5), Prop. 5.2 Eqs. (5.3), (5.15)-(5.17), Sec. 5.2 Eqs. (5.22)-(5.28)",
       "method": "Exact algebraic audit + 80-dps mpmath.iv interval arithmetic + SymPy closed-form crossover + exhaustive integer grid test of strengthened Lemma 5.3",
-      "result": "Identified Eq. (5.17) sign typo (1-2/kappa^2 printed vs 1+2/kappa^2 required), Eq. (5.26) K1>=0 omission (negative exponent for large A), and Eq. (5.15) separation of alpha_2^beta; proved strengthened Lemma 5.3 exponent 1/kappa (vs 1/kappa^2) and 4-factor Holder LP improving explicit kappa_0 from sqrt((sqrt(13)-1)/2) ~ 1.14139 to 4/3."
+      "result": "Identified Eq. (5.3) missing s<=t/(1+delta) restriction (falsified at s=t, L=2, x=(1,sqrt(2)), gamma1=gamma2=S giving LHS=2), Eq. (5.16) non-shortest gap witness mismatch (resolved via det-1 bound alpha_1<=rho^{-1}+rho, loss<=9), Eq. (5.23)-(5.27) uncapped K1,K2 prefactor sum (resolved via finite partition I_0,...,I_K, total loss<=13 independent of K,D), Eq. (5.17) sign typo (1-2/kappa^2 printed vs 1+2/kappa^2 required), Eq. (5.26) K1>=0 omission, and Eq. (5.15) smooth majorant Sobolev bound; proved strengthened Lemma 5.3 exponent 1/kappa and 4-factor Holder optimization with strictly subcritical orders improving explicit kappa_0 to 4/3."
+    },
+    {
+      "id": "Rev1-Restricted-Prop52-Subcritical-Witnesses",
+      "source": "Self-contained derivation for PC-2090 revision-1 (citing 2601.03209v2 Eqs. (3.15), (4.39), (4.41)-(4.50), (5.3), (5.15)-(5.16), (5.23)-(5.27))",
+      "url": "https://arxiv.org/abs/2601.03209",
+      "pdf_location": "pp. 14-15 Eq. (3.15), pp. 23-26 Eqs. (4.39)-(4.50), pp. 27-31 Eqs. (5.3)-(5.27)",
+      "method": "SymPy exact rational arithmetic + 80-dps mpmath.iv enclosures + Ford-circle horocycle quadrature + discrete (K,K1,K2) check for K<=40",
+      "result": "Certified s=t counterexample (slope diff 0, max norm/e^t < 2.66 < 10, LHS=2 at beta=0), Ford horocycle bound (max ratio <= 1.0, exact 1.0 at beta=0), smooth height overlap count 4 (h2 < 3*alpha_2), Gamma_inf multiplicity <= 3*R^2, angular bound 2*arcsin(eps)/pi <= eps, exponent losses 5/9/13, 3 strictly subcritical rational witnesses (kappa=1 at theta=0 and 9/20, kappa=133/100 at theta=1/10) with margins in (4.44), (4.46), (4.48), (4.39), and (3.15), plus 9-point grid covering [1, 1.333]."
     },
     {
       "id": "KMW26-Lemma-2.7-Theorem-1.3",

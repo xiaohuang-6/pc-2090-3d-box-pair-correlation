@@ -1,5 +1,5 @@
 {
-  "schema": "pc2090-analytic-certs/1",
+  "schema": "pc2090-analytic-certs/2",
   "precision_dps": 80,
   "kmw_identities": {
     "eq_1_8_to_1_9_diag_sympy_diff": "0",
@@ -11,15 +11,73 @@
     "eq_4_14_max_rel_err": "2.10472650239e-16",
     "eq_5_15_angular_asymp_coeff_over_eps": "1/pi",
     "eq_5_15_angular_uniform_upper_over_eps": "2/pi",
+    "eq_5_15_sin_angular_max_ratio_over_eps": "1.0",
     "eq_5_15_cusp_moment_bound_exponent": "K - 4"
+  },
+  "restricted_prop52_and_capping": {
+    "unrestricted_prop52_counterexample": {
+      "s_equals_t": "true",
+      "L": 2,
+      "x": [
+        "1",
+        "sqrt(2)"
+      ],
+      "gamma_bottom_rows": "(1, 0) in both factors (S matrix)",
+      "transformed_slope_diff_sympy": "0",
+      "max_norm_over_exp_t_iv": [
+        "2.659147948472494308125121428903258075274",
+        "2.659147948472494308125121428903258075301"
+      ],
+      "strictly_below_10_exp_s": "true",
+      "lhs_at_beta_0": 2
+    },
+    "restricted_range": "0 <= s <= t/(1 + delta) with fixed delta > 0, t >= t0(x, delta) = ((1+delta)/delta)*log(11*max(x_j)^{1/2}) + 1, 1 <= L <= exp(D*t)",
+    "t0_examples_x_max_sqrt3": {
+      "1/10": "30.39803179",
+      "1/100": "270.9273828",
+      "1/1000": "2676.220893"
+    },
+    "eq_5_15_smooth_majorant": {
+      "h1_primitive_pairs_in_D_ge_3_4": 4,
+      "h2_over_alpha2_upper_sq": "16/3",
+      "h2_over_alpha2_strict_bound": 3,
+      "gamma_inf_mult_bound": "3 * R^2 for R = 22 * exp(s)",
+      "gamma_inf_mult_max_ratio": "0.6825068871",
+      "ford_horocycle_max_ratio_over_bound": "1.0",
+      "phi1_sobolev_bound": "S_m(phi_1) <<_{m,beta} exp((beta + m_0) * eps_1 * t)",
+      "phi2_sobolev_bound": "||D phi_2||_inf <<_m exp((m * K + 4) * s)",
+      "phi1_phi2_L1_bound": "<<_beta exp(-(K - 4) * s)",
+      "phi1_phi2_sobolev_bound": "S_m(phi_1 * phi_2) <<_{m,beta} exp((beta + m_0) * eps_1 * t + (m * K + 4) * s)"
+    },
+    "eq_5_16_nonshortest_witness": {
+      "det1_inequality": "alpha_1(g_j) <= rho(gamma_j g_j)^{-1} + rho(gamma_j g_j)",
+      "prop52_beta0_loss_bound": 5,
+      "prop52_weighted_loss_bound": 9,
+      "prop51_capped_total_loss_bound": 13,
+      "loss_independent_of_K_and_D": "true"
+    },
+    "eq_5_23_finite_cap": {
+      "buckets": "I_m = (exp(-(m+1)s), exp(-ms)] for 0 <= m < K; I_K = (0, exp(-Ks)]",
+      "max_bucket_pairs": "(K + 1)^2",
+      "shared_c_split_and_eps2": "eps_2 = c_split / ((D + 4) * K), uniform over all 0 <= m <= K",
+      "discrete_pairs_verified_K_le_40": 13620
+    }
   },
   "kappa0_theorems": {
     "closed_form_f1_beta1": "u*(r*u - r + 1)/(u + 1)",
     "closed_form_f2_beta1": "u*(3*r*u - r - u + 1)/(u**2 + 2*u + 1)",
-    "closed_form_weights_beta1": {
+    "closed_form_weights_beta1_limit": {
       "w1_gamma1_alpha1g1": "u/(u + 1)",
       "w3_gamma2_pi1_alpha1g3_chiK2": "2*u/(u**2 + 2*u + 1)",
       "w4_gamma2_pi2_alpha2_chiK1": "(1 - u)/(u + 1)**2"
+    },
+    "subcritical_order_formulas": {
+      "B1": "2 - sigma < 2",
+      "M_sigma": "1 + u - sigma < 1 + u",
+      "p_region1": "M_sigma / beta",
+      "w1": "1 - beta / M_sigma",
+      "w3": "(B1 / M_sigma) * (1 - beta / M_sigma)",
+      "w4": "beta / M_sigma - w3"
     },
     "closed_form_crossover_r_star": "-2/(u - 3)",
     "closed_form_mu_star_of_u": "-u/(u - 3)",
@@ -47,29 +105,248 @@
     "theta_max_at_kappa_4_3_minus": "1/8",
     "tau_max_at_kappa_4_3_minus": "3/7",
     "irrationality_measure_threshold_4_3": "7/3",
-    "witness_kappa_1_33": {
-      "kappa": "133/100",
-      "beta": "10001/10000",
-      "theta": "1/10",
-      "w1": "999867/2330000",
-      "w3": "132982311/271445000",
-      "w4": "43956367/542890000",
-      "r_star": "266/299",
-      "mu_exact": "9999/29900",
+    "witness_kappa_1_theta_0": {
+      "kappa": "1",
+      "sigma": "1/100",
+      "beta": "101/100",
+      "B1_gamma1_order": "199/100",
+      "M_sigma_rank2_order": "199/100",
+      "p_region1": "199/101",
+      "p_beta_order": "199/100",
+      "c_split": "3/100",
+      "w1": "98/199",
+      "w3": "98/199",
+      "w4": "3/199",
+      "r_star": "1",
+      "mu_exact": "98/199",
       "mu_iv": [
-        "0.3344147157190635451505016722408026755819",
-        "0.3344147157190635451505016722408026755853"
+        "0.4924623115577889447236180904522613065277",
+        "0.4924623115577889447236180904522613065327"
       ],
-      "eq_4_48_lhs_iv": [
-        "2.991196119611961196119611961196119611961",
-        "2.991196119611961196119611961196119611991"
+      "margin_over_1_3": "0.159128978224",
+      "epsilon": "1/100",
+      "theta": "0",
+      "theta0_dyadic_3_15": "1/8",
+      "theta_prime_dyadic_3_15": "1/4",
+      "theta_max": "1/2",
+      "tau": "9/20",
+      "eta": "1/100",
+      "eps_prime_4_39": "1/100",
+      "eq_4_44_lhs_iv": [
+        "2.111836734693877551020408163265306122428",
+        "2.111836734693877551020408163265306122449"
+      ],
+      "eq_4_46_lhs_iv": [
+        "2.5",
+        "2.5"
       ],
       "eq_4_48_rhs_iv": [
-        "2.9997",
-        "2.99970000000000000000000000000000000003"
+        "2.940299999999999999999999999999999999971",
+        "2.9403"
       ],
-      "margin_over_1_3": "0.00108138238573"
+      "c_mid": "54403/20000",
+      "gap_444": "0.2995713568",
+      "gap_446": "0.22015",
+      "gap_448": "0.22015",
+      "K_loss13_min": 45,
+      "eq_4_39_exp_iv": [
+        "0.5352999999999999999999999999999999999946",
+        "0.5353"
+      ],
+      "one_minus_tau_iv": [
+        "0.5499999999999999999999999999999999999945",
+        "0.55"
+      ]
     },
+    "witness_kappa_1_theta_9_20": {
+      "kappa": "1",
+      "sigma": "1/1000",
+      "beta": "1001/1000",
+      "B1_gamma1_order": "1999/1000",
+      "M_sigma_rank2_order": "1999/1000",
+      "p_region1": "1999/1001",
+      "p_beta_order": "1999/1000",
+      "c_split": "3/1000",
+      "w1": "998/1999",
+      "w3": "998/1999",
+      "w4": "3/1999",
+      "r_star": "1",
+      "mu_exact": "998/1999",
+      "mu_iv": [
+        "0.4992496248124062031015507753876938469185",
+        "0.4992496248124062031015507753876938469235"
+      ],
+      "margin_over_1_3": "0.165916291479",
+      "epsilon": "1/1000",
+      "theta": "9/20",
+      "theta0_dyadic_3_15": "1/80",
+      "theta_prime_dyadic_3_15": "19/40",
+      "theta_max": "1/2",
+      "tau": "49/100",
+      "eta": "1/1000",
+      "eps_prime_4_39": "1/1000",
+      "eq_4_44_lhs_iv": [
+        "2.011018036072144288577154308617234468918",
+        "2.011018036072144288577154308617234468938"
+      ],
+      "eq_4_46_lhs_iv": [
+        "2.94999999999999999999999999999999999997",
+        "2.95"
+      ],
+      "eq_4_48_rhs_iv": [
+        "2.994003",
+        "2.99400300000000000000000000000000000003"
+      ],
+      "c_mid": "5944003/2000000",
+      "gap_444": "0.4797706338",
+      "gap_446": "0.0220015",
+      "gap_448": "0.0220015",
+      "K_loss13_min": 29,
+      "eq_4_39_exp_iv": [
+        "0.503503",
+        "0.503503000000000000000000000000000000005"
+      ],
+      "one_minus_tau_iv": [
+        "0.51",
+        "0.5100000000000000000000000000000000000051"
+      ]
+    },
+    "witness_kappa_1_33_subcritical": {
+      "kappa": "133/100",
+      "sigma": "1/10000",
+      "beta": "10001/10000",
+      "B1_gamma1_order": "19999/10000",
+      "M_sigma_rank2_order": "2329867/1330000",
+      "p_region1": "2329867/1330133",
+      "p_beta_order": "2329867/1330000",
+      "c_split": "3307319601/23298670000",
+      "w1": "999734/2329867",
+      "w3": "2659159475378/5428280237689",
+      "w4": "439873506933/5428280237689",
+      "r_star": "2659867/2989867",
+      "mu_exact": "999800/2989867",
+      "mu_iv": [
+        "0.334396145380379796158156867847298893225",
+        "0.3343961453803797961581568678472988932284"
+      ],
+      "margin_over_1_3": "0.00106281204705",
+      "epsilon": "1/10000",
+      "theta": "1/10",
+      "theta0_dyadic_3_15": "9/1330",
+      "theta_prime_dyadic_3_15": "151/1330",
+      "theta_max": "17/133",
+      "tau": "21/50",
+      "eta": "1/1000",
+      "eps_prime_4_39": "1/1000",
+      "eq_4_44_lhs_iv": [
+        "2.991661279055811162232446489297859571914",
+        "2.991661279055811162232446489297859571944"
+      ],
+      "eq_4_46_lhs_iv": [
+        "2.96199999999999999999999999999999999997",
+        "2.962"
+      ],
+      "eq_4_48_rhs_iv": [
+        "2.99940002999999999999999999999999999997",
+        "2.99940003"
+      ],
+      "c_mid": "2994931548397/999800000000",
+      "gap_444": "0.001293904243",
+      "gap_446": "0.03353065453",
+      "gap_448": "0.003869375472",
+      "K_loss13_min": 10049,
+      "eq_4_39_exp_iv": [
+        "0.5729869952789699570815450643776824034277",
+        "0.5729869952789699570815450643776824034335"
+      ],
+      "one_minus_tau_iv": [
+        "0.5799999999999999999999999999999999999942",
+        "0.58"
+      ]
+    },
+    "subcritical_feasibility_grid": [
+      {
+        "kappa": "1",
+        "sigma": "1/10000",
+        "beta": "10001/10000",
+        "theta": "0.45",
+        "mu": "0.499925",
+        "gap_444": "0.4867268938",
+        "gap_448": "0.024700015"
+      },
+      {
+        "kappa": "21/20",
+        "sigma": "1/10000",
+        "beta": "10001/10000",
+        "theta": "0.385714",
+        "mu": "0.46504597",
+        "gap_444": "0.384134861",
+        "gap_448": "0.022200015"
+      },
+      {
+        "kappa": "11/10",
+        "sigma": "1/10000",
+        "beta": "10001/10000",
+        "theta": "0.327273",
+        "mu": "0.43471644",
+        "gap_444": "0.2949245916",
+        "gap_448": "0.019700015"
+      },
+      {
+        "kappa": "23/20",
+        "sigma": "1/10000",
+        "beta": "10001/10000",
+        "theta": "0.273913",
+        "mu": "0.40810079",
+        "gap_444": "0.2166381773",
+        "gap_448": "0.017200015"
+      },
+      {
+        "kappa": "6/5",
+        "sigma": "1/10000",
+        "beta": "10001/10000",
+        "theta": "0.225",
+        "mu": "0.38455621",
+        "gap_444": "0.1473849266",
+        "gap_448": "0.014700015"
+      },
+      {
+        "kappa": "5/4",
+        "sigma": "1/10000",
+        "beta": "10001/10000",
+        "theta": "0.18",
+        "mu": "0.36358016",
+        "gap_444": "0.08568666757",
+        "gap_448": "0.012200015"
+      },
+      {
+        "kappa": "13/10",
+        "sigma": "1/10000",
+        "beta": "10001/10000",
+        "theta": "0.138462",
+        "mu": "0.34477408",
+        "gap_444": "0.03037106043",
+        "gap_448": "0.009700015"
+      },
+      {
+        "kappa": "133/100",
+        "sigma": "1/10000",
+        "beta": "10001/10000",
+        "theta": "0.115038",
+        "mu": "0.33439615",
+        "gap_444": "0.001293904243",
+        "gap_448": "0.003869375472"
+      },
+      {
+        "kappa": "1333/1000",
+        "sigma": "1/30000",
+        "beta": "30001/30000",
+        "theta": "0.112753",
+        "mu": "0.33342719",
+        "gap_444": "4.077907327e-5",
+        "gap_448": "0.0001223027823"
+      }
+    ],
     "eq_5_26_printed_vs_fixed_note": "Printed Eq. (5.26) in 2601.03209v2 drops K1>=0 and gives (1/p - A*(2/p-1))/kappa^2, which turns negative for A > 1/(2-p). Retaining K1>=0 yields (1-1/p)/kappa^2 uniformly for all A>=1."
   },
   "strengthened_lemma_5_3": {

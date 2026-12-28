@@ -6,9 +6,9 @@ QUAD_K1_R2_MAE=0.054357
 KMW_CUBIC_R2_MAE=0.049421
 SIM_LIOUVILLE_SPIKE=692.687
 PARAM_4TUPLE_INJ=2975
-AUDIT_SPLIT=6_calc/8_manual
-TRACE_EVENTS=14
-TAMPER_REJECTED T01_manifest_sha_mismatch: ValueError: Size mismatch for README.md: 21028 != 21018
+AUDIT_SPLIT=7_calc/8_manual
+TRACE_EVENTS=15
+TAMPER_REJECTED T01_manifest_sha_mismatch: ValueError: Size mismatch for README.md: 40016 != 40006
 TAMPER_REJECTED T02_manifest_extra_file: ValueError: Manifest file set mismatch: missing=[], extra=['extra_untracked.txt']
 TAMPER_REJECTED T03_manifest_missing_file: ValueError: Manifest file set mismatch: missing=['LICENSE'], extra=[]
 TAMPER_REJECTED T04_manifest_bad_schema: ValueError: Bad manifest schema: bad/0
@@ -16,8 +16,8 @@ TAMPER_REJECTED T05_forbidden_pyc_file: ValueError: Forbidden bytecode file pres
 TAMPER_REJECTED T06_kappa0_4_3_corrupt: ValueError: Expected exact kappa0 = 4/3
 TAMPER_REJECTED T07_kappa0_iv_excluded: ValueError: Interval enclosure kappa0_kmw_orig_iv fails to contain exact value!
 TAMPER_REJECTED T08_kappa0_iv_too_wide: ValueError: Interval enclosure kappa0_sharp_lemma53_4factor_lp_iv too wide: 1.0
-TAMPER_REJECTED T09_witness_weights_not_sum1: ValueError: Witness weights do not sum to 1
-TAMPER_REJECTED T10_witness_mu_below_third: ValueError: Witness mu <= 1/3
+TAMPER_REJECTED T09_witness_weights_not_sum1: ValueError: witness_kappa_1_33_subcritical: Holder weights invalid
+TAMPER_REJECTED T10_witness_mu_below_third: ValueError: witness_kappa_1_33_subcritical: r_star or mu <= 1/3 failed
 TAMPER_REJECTED T11_eq18_19_diag_nonzero: ValueError: Eq. (1.8)-(1.9) diagonal diff nonzero
 TAMPER_REJECTED T12_lemma53_violation: ValueError: Strengthened Lemma 5.3 verification invalid
 TAMPER_REJECTED T13_quad_surd_bad_C: ValueError: Diophantine lower bound violated for l2^2/l1^2=sqrt(2)
@@ -32,5 +32,9 @@ TAMPER_REJECTED T21_audit_hardcoded_verified: ValueError: Forbidden hardcoded bo
 TAMPER_REJECTED T22_trace_bad_seq: ValueError: Non-monotonic trace seq at line 1: 99
 TAMPER_REJECTED T23_leak_path_injected: ValueError: Leak rule path_scratch matched in README.md
 TAMPER_REJECTED T24_forbidden_pdf_injected: ValueError: Forbidden redistributed source file in repo: paper.pdf
-TAMPER_SUITE=24/24_REJECTED
+TAMPER_REJECTED T25_prop52_counterexample_bad: ValueError: Prop. 5.2 counterexample norm/LHS invalid
+TAMPER_REJECTED T26_subcritical_B1_at_boundary_2: ValueError: witness_kappa_1_theta_0: B1_gamma1_order not strictly below 2: 2
+TAMPER_REJECTED T27_subcritical_Ms_at_boundary: ValueError: witness_kappa_1_33_subcritical: M_sigma_rank2_order not strictly below 1+1/kappa: 2
+TAMPER_REJECTED T28_dyadic_window_exceeds_max: ValueError: witness_kappa_1_33_subcritical: dyadic window (3.15) exceeds theta_max=17/133
+TAMPER_SUITE=28/28_REJECTED
 VERIFY_STATUS=PASS
