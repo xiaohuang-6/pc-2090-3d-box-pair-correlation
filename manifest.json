@@ -1,0 +1,83 @@
+{
+  "file_count": 19,
+  "files": {
+    "LICENSE": {
+      "sha256": "46ad7c587a3c620128313b89ec5d5ae88d2712473a2bb4ebaca27f5b4670358e",
+      "size_bytes": 823
+    },
+    "README.md": {
+      "sha256": "79717674754d37fd24c881c0ece76ac2b4ad54c0fec33e63f517d8ae743b2d2f",
+      "size_bytes": 21018
+    },
+    "check_output.txt": {
+      "sha256": "6fd2f12d65cc956bdee2797a2f9d5f4cc82941d1c7d85d05ce2b76ee64fe7078",
+      "size_bytes": 2693
+    },
+    "data/analytic_certs.json": {
+      "sha256": "129d6e1b8e5d411d5928541031373ba19df1890bf5a9ebf6a6fe2be96f88edce",
+      "size_bytes": 7914
+    },
+    "data/box_ensemble_stats.csv": {
+      "sha256": "a1a78b7173ed9fe39903cf2f716be7c6753c1d5a05379c981251a0ddd0ec1ea5",
+      "size_bytes": 1927
+    },
+    "data/margulis_alpha3_scan.csv": {
+      "sha256": "ff396e1ab13ef22ddbbaba15f4324c79275ce89ba7cc8d886387a86f7bca953f",
+      "size_bytes": 2585
+    },
+    "data/oppenheim_nml_test.csv": {
+      "sha256": "3e79e23ea6b54e2c85d8b3d8bc3c543cd9bf2a02ba86dae3db32d14b96f2b1d5",
+      "size_bytes": 1403
+    },
+    "data/pair_correlation_curves.csv": {
+      "sha256": "7a2929fad767adeb22be4d5969b1921ab4508aeaf59184fe27ffc897cf7094c5",
+      "size_bytes": 14750
+    },
+    "data/primary_sources_audit.json": {
+      "sha256": "023c4bc93dcb3c9b6b274a7d6094acb8631cb84773e7d0cf2e1739355bbc46cd",
+      "size_bytes": 7364
+    },
+    "data/scaling_convergence.csv": {
+      "sha256": "b70030fb5144aaa251337bac415ff2f60fb29d9ec576f4704e9f1b08521cad7f",
+      "size_bytes": 4829
+    },
+    "data/sim_summary.json": {
+      "sha256": "f2a14378c59a6d641326c634128d84a46055b4a316b2d7ecc35b4e13f04137e6",
+      "size_bytes": 1107
+    },
+    "data/unit_cube_exact_mult.csv": {
+      "sha256": "f60f9f530fb90e77312a48bd9c27d65ac2c3170508c8421808cfaaace8ec7b8e",
+      "size_bytes": 670
+    },
+    "log.md": {
+      "sha256": "80e7c8520ce095daf1af87625c8848d0aca8f3cd202d4237244cfbae23105106",
+      "size_bytes": 8109
+    },
+    "src/box3d_paircorr.cpp": {
+      "sha256": "c46d96a700e7ce345af12c6f16f9e9cd36fa74d6a4a41c4e964469bb65777097",
+      "size_bytes": 31347
+    },
+    "src/build_analytic_certs.py": {
+      "sha256": "15d96c9060e23a51ee2ed9eeffae03fb95f8967b6125c74408de586220a6dbd3",
+      "size_bytes": 22767
+    },
+    "src/build_primary_audit.py": {
+      "sha256": "f57a4352b101626a576e8c72852d048665a71bb41ba58bdeb2d66cc47684b1d0",
+      "size_bytes": 9242
+    },
+    "trace/events.jsonl": {
+      "sha256": "8f80ea4cd3ced98349f1e5e0abbae1a22632b0bce206d0a0f4a52f87abb6c355",
+      "size_bytes": 4228
+    },
+    "verify.py": {
+      "sha256": "4b4588ea05846b64f1530c9464bc6bd417d2bb16b2a3a12631ff170c1304bf7c",
+      "size_bytes": 24524
+    },
+    "verify.sh": {
+      "sha256": "9dcedbf9a587c4772d715abaedf7d993129c6bace682391c0b0aa0a1878a4444",
+      "size_bytes": 968
+    }
+  },
+  "problem": "PC-2090",
+  "schema": "pc-manifest/1"
+}
